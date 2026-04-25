@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no">
+<title>BoltSense</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:-apple-system,'Hiragino Sans','Noto Sans JP',sans-serif;background:#f0f2f5;color:#222;display:flex;flex-direction:column}
+
+/* Header */
+.header{background:linear-gradient(135deg,#1860A8 0%,#1e80d8 100%);color:#fff;padding:12px 16px 10px;display:flex;align-items:center;gap:10px;flex-shrink:0;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.header-icon{width:32px;height:32px;background:rgba(255,255,255,.22);border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.header-texts{flex:1}
+.header-title{font-size:15px;font-weight:700;letter-spacing:.2px}
+.header-sub{font-size:10px;color:rgba(255,255,255,.65);margin-top:1px}
+.header-disclaimer{font-size:9px;color:#FF8A80;margin-top:2px;line-height:1.3;font-weight:500}
+.header-jis{font-size:10px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.28);border-radius:10px;padding:3px 9px;white-space:nowrap;flex-shrink:0}
+
+/* Main */
+.main{flex:1;overflow:hidden;display:flex;flex-direction:column;padding:10px 12px;gap:8px}
+
+/* Result card */
+.result-card{background:#fff;border-radius:14px;padding:12px 16px;flex-shrink:0;box-shadow:0 1px 6px rgba(0,0,0,.08);text-align:center}
+.result-label{font-size:11px;color:#999;margin-bottom:4px}
+.result-value-row{display:flex;align-items:baseline;justify-content:center;gap:5px;margin-bottom:6px}
+.result-value{font-size:48px;font-weight:700;color:#111;letter-spacing:-2px;line-height:1}
+.result-unit{font-size:20px;color:#555;font-weight:500}
+.result-range-badge{display:inline-flex;align-items:center;gap:5px;background:#E8F5E9;color:#2E7D32;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:500}
+.result-range-badge .check{color:#43A047;font-size:12px}
+
+/* Param chips */
+.chips-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;flex-shrink:0}
+.chip{position:relative;border-radius:11px;padding:8px 10px;display:flex;align-items:center;gap:7px;cursor:pointer;overflow:hidden;min-height:52px}
+.chip-1{background:#F5EAD8}
+.chip-2{background:#EBE0F5}
+.chip-3{background:#DCF0DC}
+.chip-4{background:#D4ECEC}
+.chip-badge{width:18px;height:18px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:#fff;flex-shrink:0;align-self:flex-start;margin-top:1px}
+.chip-1 .chip-badge{background:#B06A1A}
+.chip-2 .chip-badge{background:#6A48A0}
+.chip-3 .chip-badge{background:#2A7D30}
+.chip-4 .chip-badge{background:#1A7878}
+.chip-text{flex:1;min-width:0}
+.chip-label{font-size:9px;color:#888;margin-bottom:2px}
+.chip-val{font-size:12px;font-weight:700;color:#222;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chip-select{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:16px}
+
+/* Warning banner */
+.warning-banner{display:none;background:#FFF8E1;border-left:3px solid #F57C00;border-radius:10px;padding:8px 12px;flex-shrink:0}
+.warning-banner.show{display:block}
+.warn-title{font-size:12px;font-weight:700;color:#E65100;margin-bottom:2px}
+.warn-detail{font-size:11px;color:#BF5000}
+
+/* Failure mode card */
+.failure-card{background:#1C1E2E;border-radius:14px;padding:12px 14px;flex:1;overflow-y:auto;min-height:0}
+.failure-card-title{font-size:12px;font-weight:600;color:#C8D8D8;margin-bottom:10px}
+.failure-item{margin-bottom:11px}
+.failure-item:last-child{margin-bottom:0}
+.fi-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.fi-name{font-size:12px;color:#ddd;display:flex;align-items:center;gap:5px}
+.fi-value{font-size:11px;color:#aaa;white-space:nowrap}
+.fail-tag-red{background:#E53935;color:#fff;font-size:9px;padding:1px 5px;border-radius:4px;font-weight:700;letter-spacing:.3px}
+.bar-track{background:rgba(255,255,255,.1);border-radius:4px;height:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:4px;transition:width .45s cubic-bezier(.4,0,.2,1)}
+.bar-red{background:linear-gradient(90deg,#C62828,#EF5350)}
+.bar-orange{background:linear-gradient(90deg,#E65100,#FFA726)}
+.bar-green{background:linear-gradient(90deg,#1B5E20,#66BB6A)}
+
+/* Bottom bar */
+.bottom-bar{flex-shrink:0;background:#EAEDF0;padding:8px 12px;display:flex;gap:8px;border-top:1px solid #D8DCE0}
+.btn-primary{flex:1;padding:12px 8px;background:#185FA5;color:#fff;border:none;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;letter-spacing:.2px}
+.btn-secondary{flex:1;padding:12px 8px;background:#2A2C3C;color:#fff;border:none;border-radius:12px;font-size:13px;font-weight:600;cursor:pointer;letter-spacing:.2px}
+.btn-primary:active{background:#1450a0}
+.btn-secondary:active{background:#1a1c2a}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-icon">✦</div>
+  <div class="header-texts">
+    <div class="header-title">締め付けトルク計算 <span style="font-size:11px;font-weight:400;opacity:.7">v1.0.0</span></div>
+    <div class="header-sub">© 2026 BoltSense (t.makoto). All rights reserved.</div>
+    <div class="header-disclaimer">計算結果は参考値です。設計への適用は技術者の判断で行ってください。</div>
+  </div>
+  <div class="header-jis">JIS B 1083</div>
+</div>
+
+<div class="main">
+
+  <!-- 結果カード -->
+  <div class="result-card">
+    <div class="result-label">推奨締付トルク</div>
+    <div class="result-value-row">
+      <span class="result-value" id="res-torque">—</span>
+      <span class="result-unit">N·m</span>
+    </div>
+    <div class="result-range-badge">
+      <span class="check">✓</span>
+      <span id="res-range">計算中...</span>
+    </div>
+    <div style="margin-top:10px;font-size:10px;color:#bbb">安全率 1.5 固定（機械設計の一般的な推奨値）</div>
+  </div>
+
+  <!-- パラメータチップ -->
+  <div class="chips-grid">
+    <div class="chip chip-1">
+      <div class="chip-badge">1</div>
+      <div class="chip-text">
+        <div class="chip-label">ボルト径</div>
+        <div class="chip-val" id="chip-diam-val">M6</div>
+      </div>
+      <select id="diam" class="chip-select" onchange="updateChips();calc()">
+        <option value="3">M3</option>
+        <option value="4">M4</option>
+        <option value="5">M5</option>
+        <option value="6" selected>M6</option>
+        <option value="8">M8</option>
+        <option value="10">M10</option>
+        <option value="12">M12</option>
+        <option value="16">M16</option>
+        <option value="20">M20</option>
+        <option value="24">M24</option>
+        <option value="27">M27</option>
+        <option value="30">M30</option>
+        <option value="36">M36</option>
+        <option value="42">M42</option>
+      </select>
+    </div>
+
+    <div class="chip chip-2">
+      <div class="chip-badge">2</div>
+      <div class="chip-text">
+        <div class="chip-label">強度区分</div>
+        <div class="chip-val" id="chip-grade-val">10.9</div>
+      </div>
+      <select id="grade" class="chip-select" onchange="updateChips();calc()">
+        <option value="4.6">鉄：4.6</option>
+        <option value="4.8">鉄：4.8</option>
+        <option value="8.8">鉄：8.8</option>
+        <option value="10.9" selected>鉄：10.9</option>
+        <option value="12.9">鉄：12.9</option>
+        <option value="A2-70">SUS：A2-70</option>
+        <option value="A4-70">SUS：A4-70</option>
+        <option value="A4-80">SUS：A4-80</option>
+        <option value="A2017">アルミ：A2017</option>
+        <option value="A5052">アルミ：A5052</option>
+        <option value="A6061">アルミ：A6061</option>
+        <option value="C3604">真鍮：C3604</option>
+      </select>
+    </div>
+
+    <div class="chip chip-3">
+      <div class="chip-badge">3</div>
+      <div class="chip-text">
+        <div class="chip-label">相手部材</div>
+        <div class="chip-val" id="chip-part-val">鋼板 SPCC</div>
+      </div>
+      <select id="part_mat" class="chip-select" onchange="updateChips();calc()">
+        <option value="spcc" selected>鋼板 SPCC</option>
+        <option value="steel">鋼 SS400</option>
+        <option value="s45c">鋼 S45C</option>
+        <option value="sus304">SUS304</option>
+        <option value="aluminum">アルミ合金</option>
+        <option value="cast_iron">鋳鉄 FC200</option>
+        <option value="brass">真鍮</option>
+        <option value="resin">エンプラ</option>
+      </select>
+    </div>
+
+    <div class="chip chip-4">
+      <div class="chip-badge">4</div>
+      <div class="chip-text">
+        <div class="chip-label">摩擦係数</div>
+        <div class="chip-val" id="chip-mu-val">μ=0.15 乾燥</div>
+      </div>
+      <select id="mu" class="chip-select" onchange="updateChips();calc()">
+        <option value="dry" selected>乾燥 (μ=0.15)</option>
+        <option value="lube">潤滑 (μ=0.10)</option>
+        <option value="grease">グリス (μ=0.08)</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- 警告バナー -->
+  <div class="warning-banner" id="warning-banner">
+    <div class="warn-title" id="warn-title">座面陥没リスクあり</div>
+    <div class="warn-detail" id="warn-detail">ワッシャー使用または許容面圧の見直しを推奨します</div>
+  </div>
+
+  <!-- 破損モード解析 -->
+  <div class="failure-card">
+    <div class="failure-card-title">破損モード解析</div>
+    <div id="failure-list"></div>
+  </div>
+
+</div>
+
+<div class="bottom-bar">
+  <button class="btn-secondary" onclick="shareResult()">結果を保存・共有</button>
+</div>
+
+<script>
+const BOLT={3:{p:0.5,d2:2.675,d3:2.459,As:5.03,dw:5.5,dh:3.4},4:{p:0.7,d2:3.545,d3:3.242,As:8.78,dw:7.0,dh:4.5},5:{p:0.8,d2:4.480,d3:4.134,As:14.2,dw:8.8,dh:5.5},6:{p:1.0,d2:5.350,d3:4.917,As:20.1,dw:10.0,dh:6.6},8:{p:1.25,d2:7.188,d3:6.647,As:36.6,dw:13.0,dh:9.0},10:{p:1.5,d2:9.026,d3:8.376,As:58.0,dw:16.0,dh:11.0},12:{p:1.75,d2:10.863,d3:10.106,As:84.3,dw:18.0,dh:13.5},16:{p:2.0,d2:14.701,d3:13.835,As:157,dw:24.0,dh:17.5},20:{p:2.5,d2:18.376,d3:17.294,As:245,dw:30.0,dh:22.0},22:{p:2.5,d2:20.376,d3:19.294,As:303,dw:34.0,dh:24.0},24:{p:3.0,d2:22.051,d3:20.752,As:353,dw:36.0,dh:26.0},27:{p:3.0,d2:25.051,d3:23.752,As:459,dw:41.0,dh:30.0},30:{p:3.5,d2:27.727,d3:26.211,As:561,dw:46.0,dh:33.0},33:{p:3.5,d2:30.727,d3:29.211,As:694,dw:50.0,dh:36.0},36:{p:4.0,d2:33.402,d3:31.670,As:817,dw:55.0,dh:39.0},39:{p:4.0,d2:36.402,d3:34.670,As:976,dw:60.0,dh:42.0},42:{p:4.5,d2:39.077,d3:37.129,As:1121,dw:65.0,dh:45.0}};
+const GRADE={'4.6':{Sy:240,Su:400},'4.8':{Sy:340,Su:420},'8.8':{Sy:660,Su:830},'10.9':{Sy:940,Su:1040},'12.9':{Sy:1100,Su:1220},'A2-70':{Sy:450,Su:700},'A4-70':{Sy:450,Su:700},'A4-80':{Sy:600,Su:800},'A2017':{Sy:275,Su:440},'A5052':{Sy:215,Su:265},'A6061':{Sy:275,Su:310},'C3604':{Sy:300,Su:400}};
+const CL_MAT={spcc:{tau:340,bearing:220,name:'鋼板 SPCC'},steel:{tau:400,bearing:220,name:'鋼 SS400'},s45c:{tau:690,bearing:380,name:'鋼 S45C'},sus304:{tau:520,bearing:185,name:'SUS304'},aluminum:{tau:310,bearing:60,name:'アルミ合金'},cast_iron:{tau:200,bearing:120,name:'鋳鉄 FC200'},brass:{tau:390,bearing:100,name:'真鍮'},resin:{tau:65,bearing:30,name:'エンプラ'}};
+const MU_MAP={dry:{mt:0.15,mw:0.15,label:'μ=0.15 乾燥'},lube:{mt:0.10,mw:0.10,label:'μ=0.10 潤滑'},grease:{mt:0.08,mw:0.08,label:'μ=0.08 グリス'}};
+const BAR_COLORS=['bar-red','bar-orange','bar-green'];
+
+function ge(id){return document.getElementById(id)}
+function gv(id){return ge(id).value}
+
+function updateChips(){
+  ge('chip-diam-val').textContent='M'+gv('diam');
+  const gradeOpt=ge('grade').options[ge('grade').selectedIndex];
+  ge('chip-grade-val').textContent=gradeOpt.text;
+  ge('chip-part-val').textContent=CL_MAT[gv('part_mat')].name;
+  ge('chip-mu-val').textContent=MU_MAP[gv('mu')].label;
+}
+
+function calc(){
+  const d=+gv('diam');
+  const grK=gv('grade');
+  const partMatKey=gv('part_mat');
+  const {mt,mw}=MU_MAP[gv('mu')];
+  const sf=1.5;
+
+  const b=BOLT[d];
+  const gr=GRADE[grK];
+  const clB=CL_MAT[partMatKey];
+  const dep=1.0;
+
+  const Db=(b.dw+b.dh)/2;
+  const K=b.p/(2*Math.PI*d)+0.577*mt*b.d2/d+mw*Db/(2*d);
+  const Knd=K*d;
+  const At=b.p/(2*Math.PI)+0.577*mt*b.d2;
+  const dAs=Math.sqrt(4*b.As/Math.PI);
+
+  const Fy_denom=1+3*Math.pow(3/dAs*At,2);
+  const Fy=gr.Sy*b.As/Math.sqrt(Fy_denom)/1000;
+  const T_lim=Knd*Fy;
+
+  const nTh=Math.max(1,(dep*d-0.5*b.p)/b.p);
+  const bArea=(Math.PI/4)*(b.dw*b.dw-b.dh*b.dh);
+  const bA=CL_MAT[partMatKey].bearing;
+  const Fbrk=gr.Su*b.As/1000;
+  const Fstr=clB.tau*Math.PI*d*0.5*b.p*nTh*0.577/1000;
+  const FbA=bA*bArea/1000;
+
+  const failModes=[
+    {name:'座面陥没 A',F:FbA},
+    {name:'山せん断',F:Fstr},
+    {name:'ボルト破断',F:Fbrk}
+  ].sort((a,b)=>a.F-b.F);
+
+  const dominant=failModes[0].name;
+  const T_fail=failModes[0].F*Knd;
+  const T_jis=T_lim/sf;           // JIS標準値（ボルト強度基準）
+  const softMaterials=new Set(['aluminum','cast_iron','brass','resin']);
+  const isSoft=softMaterials.has(partMatKey);
+  const T_rec=isSoft?Math.min(T_jis,T_fail/sf):T_jis;
+  const isMaterialLimit=isSoft&&T_fail/sf<T_jis;
+
+  ge('res-torque').textContent=T_rec.toFixed(2);
+  ge('res-range').textContent=`許容範囲 ${(T_rec*0.9).toFixed(2)} 〜 ${(T_rec*1.1).toFixed(2)} N·m`;
+
+  // 警告
+  const warnEl=ge('warning-banner');
+  if(isMaterialLimit && dominant.includes('山せん断')){
+    warnEl.classList.add('show');
+    ge('warn-title').textContent='⚠️ 相手部材の強度により制限（標準値より低く設定）';
+    ge('warn-detail').textContent=`JIS B 1083標準値（ボルト強度基準）: ${T_jis.toFixed(2)} N·m ／ 相手部材の山せん断強度を考慮して低減しています。ねじ込み深さを増やすか相手材の強化を推奨します。`;
+  } else if(isMaterialLimit && dominant.includes('座面')){
+    warnEl.classList.add('show');
+    ge('warn-title').textContent='⚠️ 相手部材の強度により制限（標準値より低く設定）';
+    ge('warn-detail').textContent=`JIS B 1083標準値（ボルト強度基準）: ${T_jis.toFixed(2)} N·m ／ 相手部材の許容面圧を考慮して推奨トルクを低減しています。`;
+  } else {
+    warnEl.classList.remove('show');
+  }
+
+  // 破損モードバー
+  const maxT=failModes[failModes.length-1].F*Knd;
+  ge('failure-list').innerHTML=failModes.map((fm,i)=>{
+    const t=(fm.F*Knd).toFixed(2);
+    const mg=(fm.F*Knd/T_rec).toFixed(2);
+    const pct=((fm.F*Knd)/maxT*100).toFixed(1);
+    const isDom=(i===0);
+    const color=BAR_COLORS[Math.min(i,BAR_COLORS.length-1)];
+    return `<div class="failure-item">
+      <div class="fi-header">
+        <div class="fi-name">${fm.name}${isDom?'<span class="fail-tag-red">制限</span>':''}</div>
+        <div class="fi-value">${t} N·m / ${mg}×</div>
+      </div>
+      <div class="bar-track"><div class="bar-fill ${color}" style="width:${pct}%"></div></div>
+    </div>`;
+  }).join('');
+}
+
+function scrollToChips(){
+  document.querySelector('.chips-grid').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function shareResult(){
+  const t=ge('res-torque').textContent;
+  const r=ge('res-range').textContent;
+  const d=gv('diam'),g=gv('grade'),p=CL_MAT[gv('part_mat')].name,m=MU_MAP[gv('mu')].label;
+  const text=`BoltSense 締め付けトルク計算（JIS B 1083）\nM${d} / ${g} / ${p} / ${m}\n推奨トルク: ${t} N·m\n${r}`;
+  if(navigator.share){
+    navigator.share({title:'BoltSense 計算結果',text});
+  } else if(navigator.clipboard){
+    navigator.clipboard.writeText(text).then(()=>alert('クリップボードにコピーしました'));
+  }
+}
+
+updateChips();
+calc();
+</script>
+</body>
+</html>
